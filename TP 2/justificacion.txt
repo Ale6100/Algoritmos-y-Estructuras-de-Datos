@@ -1,0 +1,55 @@
+Presentamos la explicación y justificación de las estructuras de datos que utilizamos para implementar el TP 2 explicando el propósito de cada una, cómo resolvimos las operaciones y justificando sus complejidades.
+
+1. Estructuras de datos
+
+Utilizamos las siguientes estructuras:
+
+- ABB de usuarios: diccionario (ABB<Integer, Handle<Usuario>>) ordenado por ID de usuario (clave Integer) que asocia cada identificador con un Handle<Usuario> (valor). Cada objeto Usuario almacena su ID, sus millas totales, perdidas, disponibles, y un token (flag) para representar las relaciones de exclusividad entre transferidores. El ABB permite buscar e insertar usuarios en O(log U) en promedio y O(U) en el peor caso si se degenera en una sola rama.
+
+- Trie de promociones: almacena objetos Promocion, identificados por su nombre y con sus respectivos factores y topes. Observamos que la complejidad exigida para las operaciones que manipulan directamente a las promociones (iniciarPromocion, iniciarPromocionConTope y finalizarPromocion) es O(|L|), siendo |L| la longitud del nombre de una promoción. Esto nos llevó a concluir que necesitamos un DiccionarioDigital y utilizar la estructura Trie para manipular promociones, que cumple con lo pedido.
+
+- Heap de ranking: es un MaxHeap<Usuario> que almacena objetos Usuario, ordenado por la cantidad de millas disponibles. Al encolar un usuario, el heap devuelve un Handle<Usuario> (implementado mediante HandleImpl, que implementa la interfaz Handle) que mantiene actualizada su posición en el arreglo del heap. Esto permite acceder al usuario en O(1) y reajustar su prioridad (siftUp/siftDown según corresponda) o eliminarlo en O(log U).
+
+- Variables auxiliares: elMasAcumulador y elMasCanjeador, que almacenan los IDs de los usuarios que corresponden a cada máximo histórico. Permiten resolver ambas consultas en O(1).
+
+2. Procedimientos
+
+Cabe aclarar que los procs están implementados según la especificación y se debe cumplir el requiere de cada uno.
+
+Siguiendo el orden de la implementación, estas son las operaciones:
+
+- AirMiles (constructor): inicializa el diccionario de usuarios, el Trie de promociones, el MaxHeap de ranking y las variables auxiliares. También registra NoPromo en el Trie con factor 1 y sin tope. Como se trata de una clave fija (|"NoPromo"| = 7), su inserción tiene costo constante. Por lo tanto, la inicialización es O(1).
+
+- registrarUsuario: crea un Usuario, lo encola en el heap obteniendo su Handle<Usuario> e inserta el par (id, handle) en el ABB. Si es el primer usuario registrado, inicializa los máximos históricos con su ID. Las inserciones en el heap y el ABB cuestan O(log U) en promedio y O(U) en el peor caso, mientras que las demás operaciones cuestan O(1).
+
+- registrarUsuarioConReferidor: realiza lo mismo que la operación anterior, pero además busca el Handle<Usuario> del referidor en el ABB, suma 500 millas totales y disponibles tanto al nuevo usuario como al referidor, y actualiza sus posiciones en el heap mediante sus handles. Luego verifica si corresponde actualizar el mayor acumulador. Las búsquedas, inserciones y reajustes en el ABB y en el heap mantienen una complejidad promedio O(log U) y O(U) en el peor caso.
+
+- acumularMillas: busca el ID del usuario en el ABB y obtiene su valor Handle<Usuario> y lo mismo con la promoción en el Trie. Calcula las millas siguiendo la fórmula del enunciado, considerando el factor de categoría y el factor de promoción correspondiente, y actualiza el usuario a través de su handle. Si la promoción tiene un tope, actualiza el valor restante o la elimina del Trie si se agota. También verifica si corresponde actualizar al mayor acumulador y reajusta la posición del usuario en el heap mediante su handle. Las búsquedas cuestan O(log U) en promedio (O(U) en el peor caso) y O(|L|), respectivamente, el reajuste en el heap cuesta O(log U) y el resto de las operaciones cuesta O(1). Al ser operaciones no anidadas, la complejidad total es O(log U + |L|) en promedio y O(U + |L|) en el peor caso.
+
+- canjearMillas: busca el ID del usuario en el ABB y obtiene el Handle<Usuario>, actualiza sus millas disponibles y perdidas, verifica si superó al mayor canjeador y reajusta su posición en el heap mediante su handle. La búsqueda en el ABB y el reajuste del heap cuestan O(log U) en promedio y O(U) en el peor caso.
+
+- transferirMillas: busca los handles de los usuarios origen y destino en el ABB, actualiza sus saldos y las millas perdidas del origen, verifica si corresponde actualizar al mayor canjeador, modifica los tokens de exclusividad afectados si es necesario y reajusta las posiciones de ambos usuarios en el heap mediante sus handles. Las búsquedas y actualizaciones mantienen una complejidad promedio O(log U) y O(U) en el peor caso.
+
+- consultarSaldo: busca al usuario en el ABB y devuelve sus millas disponibles. Su complejidad es O(log U) en promedio y O(U) en el peor caso.
+
+- consultarCategoria: busca al usuario en el ABB y determina su categoría a partir de las millas totales, comparándolas con los distintos rangos. Las comparaciones cuestan O(1), por lo que la complejidad es O(log U) en promedio y O(U) en el peor caso.
+
+- rankingMillas: extrae sucesivamente los N máximos del heap y guarda sus IDs en un arreglo auxiliar. Como cada extracción devuelve el máximo restante, los usuarios quedan directamente ordenados de mayor a menor cantidad de millas. Luego los reinsertamos para conservar el heap original. Tanto las extracciones como las reinserciones cuestan O(log U), por lo que la complejidad total es O(N log U).
+
+- iniciarPromocion: crea una promoción sin tope y la inserta en el Trie. Su complejidad es O(|L|).
+
+- iniciarPromocionConTope: crea una promoción con factor y tope, y la inserta en el Trie. Su complejidad es O(|L|).
+
+- finalizarPromocion: busca y elimina la promoción del Trie. Su complejidad es O(|L|).
+
+- elMasAcumulador y elMasCanjeador: devuelven directamente los IDs almacenados en las variables auxiliares. Ambas operaciones cuestan O(1).
+
+- paresTransferidoresExclusivos: recorre el ABB y agrega los pares a un arreglo de resultados. Para evitar duplicados e invertir el orden de los pares, solo agrega aquellos en los que el ID del usuario sea mayor que el ID almacenado en su token de exclusividad. Como cada usuario se visita una sola vez y las operaciones realizadas durante el recorrido cuestan O(1), la complejidad total es O(U).
+
+3. Observaciones
+
+- NoPromo: la almacenamos en el Trie con factor 1 y sin tope. Como su nombre es fijo, su inserción durante la inicialización tiene costo constante.
+
+- Ranking: Para obtener el ranking, las extracciones sucesivas ya devuelven los máximos ordenados. Luego reinser­tamos los elementos para conservar el heap original. Para el ranking tenemos que hacer N veces desencolar, lo que hace desencolar es sacar el elemento de mayor prioridad que siempre es la raíz (el primero del arraylist), intercambia el ultimo elemento con el primero y reducimos en 1 el tamaño. Luego se realiza el proceso de siftDown: si es menor que alguno de sus hijos se lo reemplaza por el mayor de sus hijos y se repite hasta que no se cumpla esta condición. Ademas al encolar o insertar, se agranda en 1 el tamaño del arraylist, se inserta el elemento al final y hacemos siftUp: si el elemento es mayor que su padre, se hace swap con su padre, hasta que no se cumpla esta condición o hasta que llegue a ser la raíz y no se puede preguntar quien es su padre. Esto da una complejidad de O(N log U). Por otro lado, cuando se modifican las millas de un usuario puntual, el Handle<Usuario> permite ejecutar siftUp o siftDown directamente desde su índice actual en el heap en O(log U). 
+
+- Pares de transferidores exclusivos: guardamos un token de exclusividad en cada usuario: 0 si todavía no participó en transferencias, -1 si fue exclusivo y dejó de serlo y, en otro caso, el ID de su par exclusivo (que son enteros positivos). La idea es que cuando dos usuarios realizan transferencias exclusivamente entre sí, sus tokens guarden mutuamente sus IDs. Si alguno realiza una transferencia con un tercer usuario, dejan de ser exclusivos: se actualizan a -1 los tokens de ambos usuarios de la relación anterior y también los de los usuarios que participan en la nueva transferencia. Para realizar estas actualizaciones, localizamos a las contrapartes mediante búsquedas en el ABB. 

@@ -83,4 +83,19 @@ public class TrieTest {
         assertTrue(this.miTrie.pertenece("aves"));
         assertEquals(4, this.miTrie.obtener("aves"));
     }
+
+    @Test
+    void ramasDeClavesVaciasInexistentesYDuplicadas() {
+        assertFalse(this.miTrie.pertenece(""));
+        assertEquals(null, this.miTrie.obtener(""));
+
+        this.miTrie.insertar("clave", 1);
+        this.miTrie.insertar("clave", 2);
+        assertEquals(1, this.miTrie.obtener("clave"));
+
+        this.miTrie.eliminar("inexistente");
+        assertFalse(this.miTrie.pertenece("inexistente"));
+        assertFalse(this.miTrie.pertenece("claves"));
+    }
 }
+

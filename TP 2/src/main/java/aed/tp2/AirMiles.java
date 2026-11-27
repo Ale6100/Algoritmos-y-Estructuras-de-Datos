@@ -5,33 +5,26 @@ import java.util.ArrayList;
 
 public class AirMiles implements SistemaAirMiles {
     
-    // private ABB<ID:int, valoresUsuario: (millasTotales: double, millasPerdidas: double, millasDisponibles: double, token:int)> usuarios;
+    private ABB<Integer, Handle<Usuario>> usuarios; // ABB de Usuarios
     
-    // private Trie<nombrePromo:String, valoresPromo: (factor:double, tope:double)> promos;
-    
-    private ABB<Usuario> usuarios;
-    
-    private Trie<Promocion> promos;
+    private Trie<Promocion> promos; // Trie de promociones.
     
     // Se van actualizando por inserción en cada proc correspondiente, por ejemplo con una transferencia o acumulación se pregunta si supera al mas acumulador y en caso afirmativo se reemplaza
     private int elMasCanjeador;
     private int elMasAcumulador;
     
-    private HeapHandle<ElementoRanking> ranking; // Ordenado por cantidad de millas disponibles
-    private ABB<NodoHandle> handlesRanking;
+    private MaxHeap<Usuario> ranking; // Ordenado por cantidad de millas disponibles
     
 
     public AirMiles() {
         // Inicializa el sistema en O(1)
-        this.usuarios = new ABB<Usuario>();                                            // O(1)
-        this.ranking = new HeapHandle<ElementoRanking>();                                         // O(1)
+        this.usuarios = new ABB<Integer, Handle<Usuario>>();                                            // O(1)
+        this.ranking = new MaxHeap<Usuario>();                                         // O(1)
         this.elMasCanjeador = -1;                                                      // O(1)
         this.elMasAcumulador = -1;                                                     // O(1)
         
         this.promos = new Trie<Promocion>();                                      // O(1)
         this.promos.insertar("NoPromo", new Promocion(1, -1));                    // O(|"NoPromo"| = 7) = O(1)
-        
-        this.handlesRanking = new ABB<NodoHandle>();
     }
     
 
@@ -39,11 +32,8 @@ public class AirMiles implements SistemaAirMiles {
         // Registra el usuario en O(log(U)) en promedio y O(U) en peor caso si solo hay una rama.
         // Requiere id > 0 y no registrado
         Usuario nuevo = new Usuario(id);                                          // O(1)
-        
-        this.usuarios.insertar(nuevo);                                                 // O(log U)
-        ElementoRanking elemRank = new ElementoRanking(id, 0);                        // O(1)
-        HeapHandle<ElementoRanking>.Handle h = this.ranking.encolar(elemRank);         // O(log U)
-        this.handlesRanking.insertar(new NodoHandle(id, h));                           // O (log U) 
+        Handle<Usuario> handle = this.ranking.encolar(nuevo);                    // O(log U)
+        this.usuarios.insertar(id, handle);                                                 // O(log U)
         
         if (this.elMasAcumulador == -1) {                                             // O(1)
             this.elMasAcumulador = id;
@@ -58,22 +48,20 @@ public class AirMiles implements SistemaAirMiles {
         // Registra el usuario en O(log(U)) en promedio y O(U) en peor caso
         // Agrega las 500 millas a cada uno
         Usuario nuevo = new Usuario(id);                                          // O(1)
-        Usuario referidor = this.devolverUsuario(ref);                   // O(log U)
-        
-        this.usuarios.insertar(nuevo);                                // O(log U)
+        Handle<Usuario> handleRef = obtenerHandle(ref);                   // O(log U)
+        Usuario referidor = handleRef.valor();                                    // O(1)
 
         nuevo.millasTotales = 500;                                                 // O(1)
         nuevo.millasDisponibles = 500;                                             // O(1)
         referidor.millasTotales += 500;                                             // O(1)
         referidor.millasDisponibles += 500;                                         // O(1)
         
-        HeapHandle<ElementoRanking>.Handle hRef = obtenerHandle(ref);                // O(log U)
-        this.ranking.modificarPrioridad(hRef, new ElementoRanking(ref, referidor.millasDisponibles));    // O(log U)
+        this.ranking.modificarPrioridad(handleRef, referidor);                //O(log U)
         
-        HeapHandle<ElementoRanking>.Handle hNuevo = this.ranking.encolar(new ElementoRanking(id, 500));    // O(log U)
-        this.handlesRanking.insertar(new NodoHandle(id, hNuevo));                        // O(log U)
+        Handle<Usuario> handleNuevo = this.ranking.encolar(nuevo);            // O(log U)
+        this.usuarios.insertar(id, handleNuevo);                                // O(log U) - O(U)
         
-        Usuario maximoActual = this.devolverUsuario(this.elMasAcumulador);                // O(log U)                 
+        Usuario maximoActual = this.devolverUsuario(this.elMasAcumulador);                // O(log U) - O(U)                
         
         if (referidor.millasTotales > maximoActual.millasTotales) {                 // O(1)
             this.elMasAcumulador = ref;                                                 // O(1)
@@ -81,7 +69,8 @@ public class AirMiles implements SistemaAirMiles {
     }
 
     public void acumularMillas(int id, double distancia, String nombrePromo) {
-        Usuario u = this.devolverUsuario(id);                        // O(log U)
+        Handle<Usuario> hU = obtenerHandle(id);                        // O(log U) - O(U)
+        Usuario u = hU.valor();                                        // O(1)
         
         double factorCategoria = u.factorCategoria();                // O(1)
         
@@ -100,8 +89,7 @@ public class AirMiles implements SistemaAirMiles {
             u.millasTotales += millasGanadas;
             u.millasDisponibles += millasGanadas;
             
-            HeapHandle<ElementoRanking>.Handle hU = obtenerHandle(id);            // O(log U)
-            this.ranking.modificarPrioridad(hU, new ElementoRanking(id, u.millasDisponibles));        // O(log U)
+            this.ranking.modificarPrioridad(hU, u);        // O(log U)
             
             if (promo.tope == 0) {
                 this.promos.eliminar(nombrePromo);            // O(|L|)
@@ -110,8 +98,7 @@ public class AirMiles implements SistemaAirMiles {
                 u.millasTotales += millasGanadas;
                 u.millasDisponibles += millasGanadas;
                 
-                HeapHandle<ElementoRanking>.Handle hU = obtenerHandle(id);            // O(log U)
-                this.ranking.modificarPrioridad(hU, new ElementoRanking(id, u.millasDisponibles));        // O(log U)
+                this.ranking.modificarPrioridad(hU, u);        // O(log U)
             }
             
             Usuario maximoActual = this.devolverUsuario(this.elMasAcumulador);            // O(log U)
@@ -122,13 +109,13 @@ public class AirMiles implements SistemaAirMiles {
     }
 
     public void canjearMillas(int id, double cantidad) {
-        Usuario u = this.devolverUsuario(id);                      // O(log U) - O(n)
+        Handle<Usuario> hU= obtenerHandle(id);                     // O(log U) - O(n)
+        Usuario u = hU.valor();                                    // O(1)
         
         u.millasDisponibles -= cantidad;                                     // O(1)
         u.millasPerdidas += cantidad;                                        // O(1)
         
-        HeapHandle<ElementoRanking>.Handle hU = obtenerHandle(id);            // O(log U)
-        this.ranking.modificarPrioridad(hU, new ElementoRanking(id, u.millasDisponibles));         // O(log U)
+        this.ranking.modificarPrioridad(hU, u);
         
  
         Usuario maximoActual = this.devolverUsuario(this.elMasCanjeador);      // O(log U) - O(n)
@@ -139,15 +126,17 @@ public class AirMiles implements SistemaAirMiles {
     }
 
     public void transferirMillas(int origen, int destino, double cantidad) {
-        Usuario o = this.devolverUsuario(origen);                // O(log U)
-        Usuario d = this.devolverUsuario(destino);                // O(log U)
+        Handle<Usuario> hO = obtenerHandle(origen);                    // O(log U) - O(U)
+        Handle<Usuario> hD = obtenerHandle(destino);                    // O(log U) - O(U)
+        Usuario o = hO.valor();                                        // O(1)
+        Usuario d = hD.valor();                                        // O(1)
         
         o.millasDisponibles -= cantidad;                    // O(1)
-        o.millasPerdidas += cantidad;
-        d.millasDisponibles += cantidad;
+        o.millasPerdidas += cantidad;                        // O(1)
+        d.millasDisponibles += cantidad;                      // O(1)
         
-        this.ranking.modificarPrioridad(obtenerHandle(origen), new ElementoRanking(origen, o.millasDisponibles));        // O(log U)
-        this.ranking.modificarPrioridad(obtenerHandle(destino), new ElementoRanking(destino, d.millasDisponibles));        // O(log U)
+        this.ranking.modificarPrioridad(hO, o);        // O(log U)
+        this.ranking.modificarPrioridad(hD, d);        // O(log U)
         
         Usuario maximoActual = this.devolverUsuario(this.elMasCanjeador);                // O(log U)
         
@@ -159,36 +148,31 @@ public class AirMiles implements SistemaAirMiles {
     }
 
     public double consultarSaldo(int id) {
-        Usuario usuario = this.devolverUsuario(id);     // O(log U)        // O(log U) en promedio O(U) peor caso
+        Usuario usuario = this.devolverUsuario(id);     // O(log U) - O(U)
         
         return usuario.millasDisponibles;        // O(1)
     }
 
     public String consultarCategoria(int id) {
-       Usuario usuario = this.devolverUsuario(id);    // O(log U)                         // O(log U)
+       Usuario usuario = this.devolverUsuario(id);    // O(log U) - O(U)
        return usuario.nombreCategoria();            // O(1)
     }
 
     public int[] rankingMillas(int n) {
         int k = Math.min(n, this.ranking.tamaño());                // O(1)
         int[] res = new int[k];                                      // O(k)
-        ArrayList<ElementoRanking> extraidos = new ArrayList<>();        // O(1)
+        ArrayList<Usuario> extraidos = new ArrayList<>();        // O(1)
         
         for (int i = 0; i < k; i++) {                                // O(k)
-            ElementoRanking elem = this.ranking.desencolar();        // O(log U)
-            res[i] = elem.id;
-            extraidos.add(elem);                                    // O(1) amortizado
+            Usuario u = this.ranking.desencolar();        // O(log U)
+            res[i] = u.id;
+            extraidos.add(u);                                    // O(1) amortizado
         }
         
-        for (ElementoRanking elem : extraidos) {            // O(k)
-            HeapHandle<ElementoRanking>.Handle nuevoH = this.ranking.encolar(elem);        // O(log U)
-            NodoHandle nh = this.handlesRanking.devolver(new NodoHandle(elem.id, null));    // O(log U)
-            
-            if (nh != null) {
-                nh.handle = nuevoH;            // O(1)
-            }
+        for (Usuario u : extraidos) {            // O(k)
+            Handle<Usuario> nuevoHandle = this.ranking.encolar(u);        // O(log U)
+            this.usuarios.insertar(u.id, nuevoHandle);
         }
-        
         return res;                                        // O(1)
     }
 
@@ -225,10 +209,10 @@ public class AirMiles implements SistemaAirMiles {
     public int[][] paresTransferidoresExclusivos() { // O(U)
         ArrayList<int[]> paresExclusivos = new ArrayList<>();                                           // O(1)
 
-        ABB<Usuario>.ABB_Iterador iterador = this.usuarios.iterador();                                  // O(log U) - O(U)
+        ABB<Integer, Handle<Usuario>>.ABB_Iterador iterador = this.usuarios.iterador();                                  // O(log U) - O(U)
 
         while (iterador.haySiguiente()) {                                                               // U * O(1) = O(U)
-            Usuario u = iterador.siguiente();                                                     // O(1)
+            Usuario u = this.devolverUsuario(iterador.siguiente());                                                     // O(1)
 
             if (this.esTransferidorExclusivo(u) && this.miIdEsMasGrandeQueMiParExclusivo(u)) {    // O(1)
                 paresExclusivos.add(new int[]{u.id, u.tokenTransferidor});                        // O(1)
@@ -247,19 +231,13 @@ public class AirMiles implements SistemaAirMiles {
 
     // Metodo auxiliar para buscar/devolver un usuario
     private Usuario devolverUsuario(int id) { // O(log U) - O(U)
-        return this.usuarios.devolver(new Usuario(id)); // O(log U) - O(U)
+        return this.usuarios.devolver(id).valor(); // O(log U) - O(U)
     }
     
     // Metodo auxiliar para obtener un handle usando devolver de ABB
     
-    private HeapHandle<ElementoRanking>.Handle obtenerHandle(int id) {
-        NodoHandle nodoBuscado = new NodoHandle(id, null);                                            // O(1)
-        NodoHandle nodoEncontrado = this.handlesRanking.devolver(nodoBuscado);                        // O(log U)
-        
-        if (nodoEncontrado != null) {
-            return nodoEncontrado.handle;                                            // O(1)
-        }
-        return null;                                                                    // O(1)
+    private Handle<Usuario> obtenerHandle(int id) {
+        return this.usuarios.devolver(id);                                                                 // O(log U) - O(u)
     }
     
     private void registrarTransferencia(Usuario origen, Usuario destino) {

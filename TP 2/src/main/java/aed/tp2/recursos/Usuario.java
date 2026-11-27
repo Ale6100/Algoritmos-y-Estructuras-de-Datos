@@ -22,10 +22,9 @@ public class Usuario implements Comparable<Usuario> {
             return 1.5;                                                             // O(1)
         } else if (50000 <= this.millasTotales && this.millasTotales < 1000000) {   // O(1)
             return 2.0;                                                             // O(1)
-        } else if (this.millasTotales >= 1000000) {                                 // O(1)
+        } else {                                 // O(1)
             return 0.0;                                                             // O(1)
         }
-        return 0.0;     // Esto va porque sino Java chilla si no devuelve un double // O(1)
     }
     
     public String nombreCategoria() {   // O(1)
@@ -35,13 +34,15 @@ public class Usuario implements Comparable<Usuario> {
             return "Plata";                                                             // O(1)
         } else if (50000 <= this.millasTotales && this.millasTotales < 1000000) {   // O(1)
             return "Oro";                                                             // O(1)
-        } else if (this.millasTotales >= 1000000) {                                 // O(1)
+        } else {                                 // O(1)
             return "Platino";                                                             // O(1)
         }                                                             // O(1)
-        return "Platino"; // Esto va porque sino Java chilla si no devuelve un string // O(1)
     }
 
-    public int compareTo(Usuario otroUsuario) { // O(1)
-        return this.id - otroUsuario.id; // O(1)
+    public int compareTo(Usuario otro) {
+        if (this.millasDisponibles != otro.millasDisponibles) {
+            return Double.compare(this.millasDisponibles, otro.millasDisponibles);
+        }
+        return Integer.compare(otro.id, this.id); // Desempate por ID
     }
 }
