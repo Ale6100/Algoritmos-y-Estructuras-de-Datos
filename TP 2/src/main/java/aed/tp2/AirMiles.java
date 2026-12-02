@@ -56,7 +56,7 @@ public class AirMiles implements SistemaAirMiles {
         referidor.millasTotales += 500;                                             // O(1)
         referidor.millasDisponibles += 500;                                         // O(1)
         
-        this.ranking.modificarPrioridad(handleRef, referidor);                //O(log U)
+        handleRef.modificar(referidor);                                       // O(log U)
         
         Handle<Usuario> handleNuevo = this.ranking.encolar(nuevo);            // O(log U)
         this.usuarios.insertar(id, handleNuevo);                                // O(log U) - O(U)
@@ -89,7 +89,7 @@ public class AirMiles implements SistemaAirMiles {
             u.millasTotales += millasGanadas;
             u.millasDisponibles += millasGanadas;
             
-            this.ranking.modificarPrioridad(hU, u);        // O(log U)
+            hU.modificar(u);                                          // O(log U)
             
             if (promo.tope == 0) {
                 this.promos.eliminar(nombrePromo);            // O(|L|)
@@ -98,7 +98,7 @@ public class AirMiles implements SistemaAirMiles {
                 u.millasTotales += millasGanadas;
                 u.millasDisponibles += millasGanadas;
                 
-                this.ranking.modificarPrioridad(hU, u);        // O(log U)
+                hU.modificar(u);                                      // O(log U)
             }
             
             Usuario maximoActual = this.devolverUsuario(this.elMasAcumulador);            // O(log U)
@@ -115,8 +115,7 @@ public class AirMiles implements SistemaAirMiles {
         u.millasDisponibles -= cantidad;                                     // O(1)
         u.millasPerdidas += cantidad;                                        // O(1)
         
-        this.ranking.modificarPrioridad(hU, u);
-        
+        hU.modificar(u);                                              // O(log U)
  
         Usuario maximoActual = this.devolverUsuario(this.elMasCanjeador);      // O(log U) - O(n)
         
@@ -135,8 +134,8 @@ public class AirMiles implements SistemaAirMiles {
         o.millasPerdidas += cantidad;                        // O(1)
         d.millasDisponibles += cantidad;                      // O(1)
         
-        this.ranking.modificarPrioridad(hO, o);        // O(log U)
-        this.ranking.modificarPrioridad(hD, d);        // O(log U)
+        hO.modificar(o);                                              // O(log U)
+        hD.modificar(d);                                              // O(log U)
         
         Usuario maximoActual = this.devolverUsuario(this.elMasCanjeador);                // O(log U)
         
@@ -171,7 +170,7 @@ public class AirMiles implements SistemaAirMiles {
         
         for (Usuario u : extraidos) {            // O(k)
             Handle<Usuario> nuevoHandle = this.ranking.encolar(u);        // O(log U)
-            this.usuarios.insertar(u.id, nuevoHandle);
+            this.usuarios.insertar(u.id, nuevoHandle);                  // O(log U) en promedio. Actualiza el handle en el ABB ya que insertar funciona como setKey()
         }
         return res;                                        // O(1)
     }

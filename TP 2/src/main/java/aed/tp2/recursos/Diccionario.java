@@ -10,5 +10,5 @@ public interface Diccionario<K, T> {
 
     public void eliminar(K clave);
 
-    // public T obtener(K clave);
+    public T devolver(K clave);
 }

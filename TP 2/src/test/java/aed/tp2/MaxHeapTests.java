@@ -82,10 +82,10 @@ public class MaxHeapTests {
 
         assertEquals(h2, miHeap.maximo());
 
-        miHeap.modificarPrioridad(h1, 100);
+        h1.modificar(100);
         assertEquals(h1, miHeap.maximo());
 
-        miHeap.modificarPrioridad(h1, 5);
+        h1.modificar(5);
         assertEquals(h2, miHeap.maximo());
     }
 
@@ -109,7 +109,7 @@ public class MaxHeapTests {
     }
 
     @Test
-    void testModificarPrioridadInPlaceConUsuario() {
+    void testModificarPrioridadConUsuario() {
         MaxHeap<Usuario> heapUsuarios = new MaxHeap<Usuario>();
         Usuario u1 = new Usuario(1);
         Usuario u2 = new Usuario(2);
@@ -121,11 +121,11 @@ public class MaxHeapTests {
         assertEquals(h1, heapUsuarios.maximo());
 
         u2.millasDisponibles = 500;
-        heapUsuarios.modificarPrioridad(h2, u2);
+        h2.modificar(u2);
         assertEquals(h2, heapUsuarios.maximo());
 
         u2.millasDisponibles = 0;
-        heapUsuarios.modificarPrioridad(h2, u2);
+        h2.modificar(u2);
         assertEquals(h1, heapUsuarios.maximo());
     }
 }

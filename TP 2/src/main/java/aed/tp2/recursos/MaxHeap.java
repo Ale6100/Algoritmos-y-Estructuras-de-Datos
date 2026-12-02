@@ -5,7 +5,7 @@ import java.util.ArrayList;
 
 public class MaxHeap <T extends Comparable<T>> {
 
-    public class HandleImpl implements Handle<T>, Comparable<HandleImpl> {
+    private class HandleImpl implements Handle<T>, Comparable<HandleImpl> {
         private T valor;
         private int pos;
         
@@ -21,37 +21,12 @@ public class MaxHeap <T extends Comparable<T>> {
 
         @Override
         public void eliminar() {
-            int i = this.pos;
-            int ultimo = tamaño() -1;
-            
-            if (i == ultimo) {
-                MaxHeap.this.heap.remove(ultimo);            // O(1)
-                this.pos = -1;
-            } else {
-                swap(i, ultimo);
-                MaxHeap.this.heap.remove(ultimo);         // O(1)
-                this.pos = -1;
-                siftUp(i);                                  // O(log n)
-                siftDown(i);                                 // O(log n)
-            }
+            MaxHeap.this.borrar(this);
         }
 
         @Override
-        public void modificar(T nuevoValor) {
-            T viejoValor = this.valor;
-            this.valor = nuevoValor;
-            int i = this.pos;
-            
-            int comp = nuevoValor.compareTo(viejoValor);        // O(1)
-            if (comp > 0) {
-                siftUp(i);                                // O(log n)
-            } else if (comp < 0) {
-                siftDown(i);                                // O(log n)
-            } else {                                                // O(2 log n) = O(log n)
-                // anti aliasing si son iguales (comp == 0), por las dudas chequeamos para arriba y para abajo
-                siftUp(i);
-                siftDown(this.pos);
-            }
+        public void modificar(T v) {
+            MaxHeap.this.modificarPrioridad(this, v);
         }
 
         @Override
@@ -99,17 +74,31 @@ public class MaxHeap <T extends Comparable<T>> {
     public T desencolar() {
         Handle<T> maximo = maximo();
         T valor = maximo.valor();
-        maximo.eliminar();                        // O(log n)
+        borrar(maximo);                        // O(log n)
         return valor;
     }
     
-    public void borrar(Handle<T> h) {
-            h.eliminar();
+    private void borrar(Handle<T> h) {
+        HandleImpl handle = (HandleImpl) h;
+        int i = handle.pos;
+        int ultimo = tamaño() - 1;
+        
+        if (i == ultimo) {
+            this.heap.remove(ultimo);            // O(1)
+        } else {
+            swap(i, ultimo);
+            this.heap.remove(ultimo);            // O(1)
+            siftUp(i);                            // O(log n)
+            siftDown(i);                          // O(log n)
+        }
     }
     
 
-    public void modificarPrioridad(Handle<T> h, T nuevoValor) {
-            h.modificar(nuevoValor);
+    private void modificarPrioridad(Handle<T> h, T nuevoValor) {
+        HandleImpl handle = (HandleImpl) h;
+        handle.valor = nuevoValor;
+        siftUp(handle.pos);
+        siftDown(handle.pos);
     }
 
     private int padre(int i) {                    // O(1)

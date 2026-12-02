@@ -285,7 +285,7 @@ public class ABBTests {
     }
 
     @Test
-    void buscarYEliminarClaveInexistenteEnRamaVacia() {
+    void buscarYEliminarClaveInexistente() {
         ABB<Integer, String> diccionario = new ABB<>();
         diccionario.insertar(10, "v10");
         diccionario.insertar(5, "v5");
